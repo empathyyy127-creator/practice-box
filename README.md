@@ -1,4 +1,4 @@
-# 练习盒 · Practice Box
+<img width="1053" height="575" alt="image" src="https://github.com/user-attachments/assets/6bfb4543-7018-4e31-b3a2-caa091963081" /># 练习盒 · Practice Box
 
 **[打开免登录演示](https://practice-box-try.empathyyy127.chatgpt.site)** · **[下载 JSON 题库模板](examples/question-bank.json)**
 
@@ -56,4 +56,5 @@ node tests/admin-delete.mjs
 
 ## 许可证
 
-发布前须由仓库所有者确认项目许可证；建议自有代码采用 MIT。Bootstrap CSS 片段按原 MIT 条款保留，见 [第三方声明](THIRD_PARTY_NOTICES.md)。自行导入的题目和媒体由各自的授权条款决定。
+本项目的自有代码采用 [MIT License](LICENSE)。Bootstrap CSS 片段保留原 MIT 许可，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。自行导入的题目和媒体适用各自的授权条款。
+
