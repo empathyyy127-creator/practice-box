@@ -462,11 +462,18 @@ function scopeValid4(book,n){
  return uint4(n,599999)&&Math.floor(n%100000/100)<=studyBooks[book][2]&&n%100<=18;
 }
 function validCell(k,v){
- const match=/^([0-2])\.([rifspa])\.(0|[1-9]\d{0,5})(?:\.([1-9]\d{0,2}))?$/.exec(k);
+ const match=/^([0-2])\.([rifspav])\.(0|[1-9]\d{0,5})(?:\.([1-9]\d{0,2}))?$/.exec(k);
  if(!match||!Array.isArray(v))return false;
  const [,book,kind,t,sub]=match, num=Number(t), q=n=>qnum4(book,n);
  const choices=a=>a.length>0&&a.length<=10&&new Set(a).size===a.length&&a.every(x=>uint4(x,9));
  if(kind!=='a'&&sub)return false;
+ if(kind==='v'){
+   const [answer,first,fix,last,status,step,due,edit,miss,correct]=v;
+   if(book==='2'||!q(num)||v.length!==10||!v.every(x=>uint4(x)))return false;
+   const scheduled=status===2||status===3, active=scheduled||status===1;
+   return status<=4&&step<=3&&due<=110000&&active===(due>0)&&
+     (scheduled||step===0)&&edit>=answer&&miss<=1023&&correct<=1023;
+ }
  if('rif'.includes(kind)){
    if(!q(num))return false;
    if(kind==='i')return choices(v);
@@ -504,10 +511,10 @@ async function studyApi(part,request,db,token){
  const rev=row?.rev||0, data=row?JSON.parse(row.payload):{cells:{},batches:[]};
  const {batches}=data;
  // Older clients only see the V4 scopes. Short rounds have a separate pull watermark.
- const cells={...data.cells,...data.shortCells};
+ const cells={...data.cells,...data.shortCells,...data.reviewCells};
  if(pulling){
    if(input.after>rev)return fail('云端版本异常。请先导出本机备份。',409);
-   const delta=Object.entries(cells).filter(([k,c])=>shortCell5(k)?uint4(input.shortAfter)&&c[0]>input.shortAfter:c[0]>input.after);
+   const delta=Object.entries(cells).filter(([k,c])=>k.includes('.v.')?uint4(input.reviewAfter)&&c[0]>input.reviewAfter:shortCell5(k)?uint4(input.shortAfter)&&c[0]>input.shortAfter:c[0]>input.after);
    return json({edition:studyEdition,owner:username,rev,delta});
  }
  const digest=await sha(JSON.stringify(changes));
@@ -532,15 +539,19 @@ async function studyApi(part,request,db,token){
  for(const [k,val] of applied)cells[k]=[next,val];
  for(const [k,,val] of changes){
    const [b,kind,s,id]=k.split('.');
-   if(kind==='a'||kind==='p'){
+       if(kind==='v'){
+      const record=cells[b+'.r.'+s]?.[1];
+      if(!record||record[4]!==val[0]||(!record[2])!==(val[4]===1))return stale();
+    }
+    if(kind==='a'||kind==='p'){
      const meta=cells[b+'.s.'+s]?.[1];
      if(!meta||meta[0]!==val[0]||!meta[2].includes(kind==='a'?+id:val[2]))return stale();
    }
  }
  if(applied.length){
    batches.unshift([input.batch,digest]);batches.length=Math.min(12,batches.length);
-   data.shortCells||={};
-   for(const [k] of applied)(shortCell5(k)?data.shortCells:data.cells)[k]=cells[k];
+   data.shortCells||={};data.reviewCells||={};
+   for(const [k] of applied)(k.includes('.v.')?data.reviewCells:shortCell5(k)?data.shortCells:data.cells)[k]=cells[k];
    const payload=JSON.stringify(data);
    if(encoder.encode(payload).length>1400000)return fail('该账号的云端记录已达容量上限。请先导出文件备份。',413);
    const write=row?query(db,'UPDATE pbox_study_v4 SET payload=?,rev=? WHERE username=? AND edition=? AND rev=?',payload,next,username,studyEdition,rev)
