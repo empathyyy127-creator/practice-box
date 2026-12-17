@@ -1,0 +1,33 @@
+{
+  "name": "我的练习题库",
+  "questions": [
+    {
+      "topic": "入门",
+      "prompt": "一周有几天？",
+      "options": ["5 天", "7 天", "9 天"],
+      "answer": "B",
+      "explanation": "从周一到周日，共 7 天。"
+    },
+    {
+      "topic": "入门",
+      "prompt": "下面哪些是偶数？",
+      "options": ["2", "3", "4"],
+      "answer": ["A", "C"],
+      "explanation": "2 和 4 能被 2 整除。"
+    },
+    {
+      "topic": "入门",
+      "type": "判断",
+      "prompt": "10 厘米等于 1 米。",
+      "options": ["正确", "错误"],
+      "answer": "B",
+      "explanation": "1 米等于 100 厘米。"
+    },
+    {
+      "topic": "自评",
+      "type": "简答",
+      "prompt": "写出两种减少学习时分心的方法。",
+      "modelAnswer": ["关掉不必要的通知。", "开始前定一个具体的小目标。"]
+    }
+  ]
+}

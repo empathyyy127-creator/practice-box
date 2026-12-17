@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.5%2021%207.7v8.6l-9%205.2-9-5.2V7.7z%22%20fill%3D%22%237352b3%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M7.8%2012.2l2.7%202.7%205.7-5.7%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<title>练习盒 · 管理后台</title>
+<style>
+:root{color-scheme:light dark;--ink:#2e1d44;--soft:#67577e;--canvas:#f8f4fd;--card:#fff;--line:#e4dbf1;--accent:#6328b1;--badge:#eee6fa}
+@media(prefers-color-scheme:dark){:root{--ink:#f3ecfd;--soft:#c8b6e3;--canvas:#1e142c;--card:#2b1d3e;--line:#50396f;--accent:#d5bef7;--badge:#412962}}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
+main{max-width:57rem;margin:auto;padding:clamp(1rem,4vw,2.5rem)}h1{font-size:clamp(1.7rem,5vw,2.6rem);margin:.45rem 0}h2{font-size:1.06rem;margin:0}a,button{color:var(--accent)}p{color:var(--soft)}
+section{margin:1.15rem 0;padding:clamp(.8rem,3vw,1.25rem);border:1px solid var(--line);border-radius:1.15rem;background:var(--card)}
+button{padding:.36rem .72rem;min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:.55rem;font:inherit;cursor:pointer}
+button:hover{background:var(--badge)}button:disabled{opacity:.48;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.4rem .9rem;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.row:first-child{margin-top:.45rem}.row:last-child{border-bottom:0}.row strong,.row small{display:block;overflow-wrap:anywhere}.row small{color:var(--soft)}
+.pill{font-size:.78rem;color:var(--accent);background:var(--badge);border-radius:999px;padding:.18rem .5rem}.pages{display:flex;align-items:center;gap:.6rem;margin-top:.7rem}
+#notice:not(:empty){background:var(--badge);padding:.55rem .7rem;border-radius:.55rem}#notice{min-height:.1rem}
+
+button,input,select{min-height:44px}button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.search{display:flex;align-items:center;gap:10px;font-size:.9rem;flex-wrap:wrap}
+.search input{flex:1;min-width:110px;border-radius:12px;border:1px solid var(--line);color:var(--ink);background:var(--card);font:inherit;padding:0 12px}
+input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row button{font-size:.9rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
+.danger{color:#a82133;border-color:currentColor;font-weight:650}
+dialog{width:min(32rem,calc(100% - 2rem));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:1rem;padding:1.2rem}
+dialog::backdrop{background:#191221aa}
+dialog form{display:grid;gap:.7rem}dialog p{margin:0}dialog input{display:block;width:100%;padding:.45rem;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:.45rem;font:inherit}
+@media(prefers-color-scheme:dark){.danger{color:#ffb3bb}}
+@media(max-width:480px){.row{grid-template-columns:1fr}.actions{justify-content:flex-start}}
+
+.deck-hero .box-art{position:absolute;right:2%;top:0;height:100%;width:36%;pointer-events:none}
+@media(max-width:520px){.deck-hero.returning .box-art{display:none}}
+</style>
+<main><header><a href="/#me">‹ 返回练习盒</a><h1>管理后台</h1><p>管理刷题账号，查看最近登录来源。</p></header>
+<p id="notice" role="status"></p>
+<section aria-labelledby="users-title"><h2 id="users-title">账号</h2><p>停用后会退出该账号的所有会话，不删除练习或成绩记录。</p><label class="search">搜索本页账号<input id="user-search" type="search" autocomplete="off" placeholder="输入用户名"></label>
+ <p id="empty" role="status" hidden></p><div id="users"></div><button id="retry" hidden>重新加载</button>
+<div class="pages"><button type="button" id="prev" disabled>上一页</button><span id="page">第 1 页</span><button type="button" id="next" disabled>下一页</button></div></section>
+<section aria-labelledby="log-title"><h2 id="log-title">最近登录</h2><p>仅显示最近 7 天成功登录的时间和脱敏网络段，不保存完整 IP。</p><div id="events"></div></section>
+<dialog id="delete-dialog" aria-labelledby="delete-title"><form id="delete-form">
+<h2 id="delete-title">永久删除账号</h2>
+<p>此操作会删除该账号的云端练习记录、榜单成绩和登录记录，并让所有设备退出。网站无法恢复这些数据；设备本地保存的记录不会被远程清除。</p>
+<label>输入用户名 <strong id="delete-name"></strong> 确认<input id="delete-confirm" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<p id="delete-error" role="alert"></p>
+<div class="actions"><button type="button" id="delete-cancel">取消</button><button type="submit" class="danger" id="delete-submit" disabled>永久删除</button></div>
+</form></dialog>
+</main>
+<script>
+const byId=id=>document.getElementById(id), notice=byId('notice');
+const date=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeStyle:'short'});
+let offset=0,busy=false;
+const make=(tag,value,className)=>{const el=document.createElement(tag);if(value)el.textContent=value;if(className)el.className=className;return el;};
+async function api(name,body){
+ const r=await fetch('/api/account/'+name,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'}:{cache:'no-store'});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'操作失败');return data;
+}
+function filterUsers(){
+ const q=byId('user-search').value.trim().toLowerCase(),empty=byId('empty');
+ let n=0;
+ for(const row of byId('users').children){
+   row.hidden=!row.querySelector('strong').textContent.toLowerCase().includes(q);
+   if(!row.hidden)n++;
+ }
+ empty.hidden=n>0;
+ empty.textContent=n?'':q?'本页没有匹配的账号，试试其他关键词或翻页。':'本页暂无账号。';
+}
+const deletion=byId('delete-dialog'), confirmName=byId('delete-confirm'), deleteButton=byId('delete-submit'), cancelDelete=byId('delete-cancel');
+let pendingDelete=null;
+function openDelete(user){
+ if(busy||deletion.open)return;
+ pendingDelete=user;
+ byId('delete-name').textContent='「'+user.username+'」';
+ byId('delete-error').textContent='';
+ confirmName.value=''; confirmName.disabled=false;
+ deleteButton.disabled=true;cancelDelete.disabled=false;
+ deletion.showModal();confirmName.focus();
+}
+confirmName.addEventListener('input',()=>{deleteButton.disabled=busy||!pendingDelete||confirmName.value!==pendingDelete.username;});
+cancelDelete.addEventListener('click',()=>{if(!busy)deletion.close();});
+deletion.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+deletion.addEventListener('close',()=>{pendingDelete=null;confirmName.value='';});
+byId('delete-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const u=pendingDelete,typed=confirmName.value;
+ if(busy||!u||typed!==u.username)return;
+ busy=true;deleteButton.disabled=cancelDelete.disabled=confirmName.disabled=true;
+ byId('delete-error').textContent='';
+ try{
+   await api('admin-delete',{username:u.username,confirmation:typed,createdAt:u.created_at});
+   pendingDelete=null;deletion.close();busy=false;
+   await load();if(byId('retry').hidden)notice.textContent='账号「'+u.username+'」已删除。';
+ }catch(e){
+   byId('delete-error').textContent=e.message;
+   deleteButton.disabled=cancelDelete.disabled=confirmName.disabled=false;
+ }finally{busy=false;}
+});
+byId('user-search').addEventListener('input',filterUsers);
+byId('retry').onclick=load;
+async function load(){
+ if(busy)return;
+ busy=true;byId('retry').hidden=true;notice.textContent='正在加载…';
+ byId('prev').disabled=byId('next').disabled=true;
+ try{
+  let result=await api('admin-list?offset='+offset);
+  if(!result.users.length&&offset>0){offset=Math.max(0,offset-50);result=await api('admin-list?offset='+offset);}
+  const {users,events,owner,more}=result;
+  byId('page').textContent='第 '+(offset/50+1)+' 页';
+  byId('prev').disabled=offset===0;byId('next').disabled=!more;
+  byId('users').replaceChildren(...users.map(u=>{
+   const row=make('div','','row'),label=make('div'),btn=make('button',u.disabled?'恢复账号':'停用账号');
+   label.append(make('strong',u.username),make('small',(u.username===owner?'管理员':u.disabled?'已停用':'正常')+' · 注册于 '+date.format(u.created_at*1000)));
+   if(u.username===owner)btn.disabled=true;
+   btn.addEventListener('click',async()=>{
+    if(busy||!window.confirm('确认'+(u.disabled?'恢复':'停用')+'「'+u.username+'」？'))return;
+    busy=true;btn.disabled=true;
+    try{await api('admin-account',{username:u.username,disabled:!u.disabled});busy=false;await load();if(byId('retry').hidden)notice.textContent='账号状态已更新。';}
+    catch(e){notice.textContent=e.message;btn.disabled=false;}
+    finally{busy=false;}
+   });
+   const actions=make('div','','actions');actions.append(btn);
+   if(u.username!==owner){
+    const remove=make('button','删除账号','danger');
+    remove.setAttribute('aria-label','删除账号 '+u.username);
+    remove.onclick=()=>openDelete(u);actions.append(remove);
+   }
+   row.append(label,actions);return row;
+  }));
+  filterUsers();
+  byId('events').replaceChildren(...(events.length?events.map(e=>{
+   const row=make('div','','row'),label=make('div');label.append(make('strong',e.username),make('small',date.format(e.logged_at*1000)));
+   row.append(label,make('span',e.network,'pill'));return row;
+  }):[make('p','还没有登录记录。')]));
+  notice.textContent='';
+ }catch(e){notice.textContent=e.message;byId('retry').hidden=false;}
+ finally{busy=false;}
+}
+byId('prev').addEventListener('click',()=>{offset=Math.max(0,offset-50);void load();});
+byId('next').addEventListener('click',()=>{offset+=50;void load();});
+void load();
+</script>
+</html>
