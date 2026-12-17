@@ -1,0 +1,16 @@
+.build/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+node_modules/
+__pycache__/
+*.zip
+*.sqlite*
+*.db
+*.pem
+*.key
+/private/
+/baseline/
