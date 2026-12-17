@@ -1,4 +1,3 @@
-<img width="1053" height="575" alt="image" src="https://github.com/user-attachments/assets/6bfb4543-7018-4e31-b3a2-caa091963081" /># 练习盒 · Practice Box
 
 **[打开免登录演示](https://practice-box-try.empathyyy127.chatgpt.site)** · **[下载 JSON 题库模板](examples/question-bank.json)**
 
